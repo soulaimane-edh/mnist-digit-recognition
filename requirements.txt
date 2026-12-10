@@ -1,0 +1,8 @@
+# GPU-enabled JAX requires a platform-specific installation.
+jax
+optax
+yaxlib==0.3.*
+numpy
+matplotlib
+opencv-python
+jupyterlab
