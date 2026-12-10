@@ -1,46 +1,105 @@
-# Handwritten Digit Recognition and Geometric Robustness
+# Handwritten Digit Recognition & Robustness
 
-A JAX project investigating handwritten digit recognition on MNIST, model errors, and sensitivity to translation. The project compares simple baselines, a linear softmax classifier, multilayer perceptrons (MLPs), and convolutional neural networks (CNNs), including training with random shifts.
+**From simple baselines to convolutional neural networks: an experimental study of MNIST classification and translation robustness with JAX.**
 
-## Project contents
+[Explore the notebook](Ed-dahmani.ipynb) · [View the presentation](Handwritten-Digits.pdf) · [Setup](#getting-started) · [Results](#results)
 
-- `Ed-dahmani.ipynb` — complete experiment, analyses and webcam demonstration.
-- `Handwritten-Digits.pdf` — presentation of the project and results.
-- `requirements.txt` — Python packages used by the notebook.
+**Python · JAX · Optax · Yax · OpenCV**  
+Academic project · Université de Strasbourg
 
-## Data and method
+---
 
-MNIST contains 60,000 original training images and 10,000 test images. The original training set is split into 50,000 training and 10,000 validation examples. Images are 28 × 28 grayscale pixels, normalized to [0, 1]. The notebook downloads the dataset automatically.
+## At a glance
 
-The notebook examines nearest-class-mean and linear classifiers, an MLP configuration sweep with repeated runs, confusion matrices and prediction confidence. It studies fixed pixel permutation and rightward translations, then trains MLP and CNN models using randomly translated images. An optional webcam example illustrates the preprocessing needed for a real image.
+|  | Result |
+|---|---|
+| Dataset | MNIST · 70,000 grayscale images · 10 classes |
+| Data split | 50,000 training · 10,000 validation · 10,000 test |
+| Best original-test result | **99.30%** · CNN trained with translations |
+| Robustness challenge | **37.95% → 94.13%** at a 4-pixel rightward shift, comparing the original MLP and shift-trained CNN on validation data |
 
-## Selected results
+## The question
 
-These are the saved results from the submitted notebook. The test scores are on the original MNIST test set; shift scores are on validation images shifted right by four pixels.
+A model can score highly on centered images, yet fail when a digit moves. This project investigates how model architecture and data augmentation affect recognition, error patterns and sensitivity to geometric changes.
 
-| Model | Test accuracy | Validation accuracy at +4 px |
-|---|---:|---:|
+## Experimental workflow
+
+1. **Prepare the data:** decode MNIST, normalize pixels and create reproducible training/validation splits.
+2. **Establish references:** random and majority predictions, nearest class mean, then linear softmax.
+3. **Train and compare MLPs:** explore 12 configurations, repeat the selected configuration and inspect confusion matrices and prediction confidence.
+4. **Probe geometry:** retrain with a fixed pixel permutation; evaluate rightward shifts from 0 to 4 pixels.
+5. **Improve robustness:** train MLP and CNN models on randomly translated images, then compare against their original counterparts.
+6. **Test a real input:** capture and preprocess a webcam image before CNN inference.
+
+```mermaid
+flowchart LR
+    A[MNIST images] --> B[Normalize and split]
+    B --> C[Baselines and MLP]
+    C --> D[Errors and shifts]
+    D --> E[Augmented MLP and CNN]
+    E --> F[Test and webcam]
+```
+
+## Results
+
+The table combines **two distinct evaluations**: the official test set for centered images, and the validation set for a four-pixel rightward shift.
+
+| Model | Original test accuracy | Validation accuracy: +4 px |
+|:--|--:|--:|
 | Nearest class mean | 82.08% | 21.52% |
 | Linear softmax | 92.09% | 24.59% |
 | MLP | 98.02% | 37.95% |
 | MLP + translations | 98.61% | 81.65% |
 | CNN | 98.95% | 68.71% |
-| CNN + translations | 99.30% | 94.13% |
+| **CNN + translations** | **99.30%** | **94.13%** |
 
-Results can vary between runs and environments. A single rightward-shift experiment or one webcam image does not establish robustness to all transformations or real-world conditions.
+The shift-trained MLP improves by **43.70 percentage points** over the original MLP at +4 pixels. The CNN with augmentation performs best in this experiment, but the result does not establish robustness to every shift or real-world condition.
 
-## Run the notebook
+## Inside the analysis
 
-Google Colab is the simplest route: upload `Ed-dahmani.ipynb`, select a GPU runtime if available, and run the cells in order. The first cell installs Yax; the webcam demonstration requires browser camera permission and Colab-specific APIs. It is interactive and can be skipped if a webcam is unavailable.
+- **Model selection:** compare hidden-layer configurations, optimizers and learning rates; report three repetitions for the selected MLP.
+- **Errors:** use confusion matrices and inspect digit pairs that are frequently confused.
+- **Uncertainty:** compare the two largest softmax probabilities; a small margin indicates that the model's first two choices are close.
+- **Pixel permutation:** retrain on a fixed permutation to investigate whether the MLP can learn with an arbitrary pixel order.
+- **Webcam:** enhance contrast, select a foreground region and convert the captured image to a 28 × 28 input. This is a qualitative demonstration, not a benchmark.
 
-For local Jupyter, create an environment and install `requirements.txt`, then start `jupyter lab` and open the notebook. JAX GPU support requires an appropriate platform-specific installation; the requirements below do not configure CUDA automatically. The Colab webcam capture cell does not run unchanged in local Jupyter.
+## Explore the project
 
-The notebook downloads MNIST into `data/` and writes training artifacts to `out/`. Training the configuration sweep and CNNs may take substantial time. The notebook includes saved outputs from prior runs; section 7.4's top-two probability figure needs to be executed in the current kernel before its results can be inspected.
+| File | Contents |
+|:--|:--|
+| [Ed-dahmani.ipynb](Ed-dahmani.ipynb) | Complete experiments, code, saved results and webcam demonstration |
+| [Handwritten-Digits.pdf](Handwritten-Digits.pdf) | Project presentation and visual explanations |
+| [requirements.txt](requirements.txt) | Python dependencies |
 
-## Limitations
+## Getting started
 
-Rightward shifts cover only one transformation direction; augmented models were not all compared across multiple seeds. The webcam results are qualitative rather than a benchmark. Softmax scores should not be interpreted as guaranteed calibrated probabilities.
+### Google Colab
+
+1. Download the [notebook](Ed-dahmani.ipynb) and open it in Google Colab.
+2. Select a GPU runtime if available and run the cells in order. The notebook installs Yax and downloads MNIST automatically.
+3. The webcam section is optional and interactive; it requires camera permission. The top-two margin figure in section 7.4 must be run to display its output.
+
+### Local Jupyter
+
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+jupyter lab
+```
+
+Open `Ed-dahmani.ipynb` and run the cells in order. The local setup has **not been verified from a fresh environment**. Installing GPU-enabled JAX requires a platform-specific setup; the supplied requirements do not configure CUDA automatically. The Colab webcam capture cell does not run unchanged in local Jupyter.
+
+Data are downloaded to `data/` and training artifacts are written to `out/`. The parameter sweep and CNN training can take substantial time. Results may vary across environments and training runs.
+
+## Scope and limitations
+
+- Robustness experiments evaluate **rightward shifts**, not all possible transformations.
+- Augmented models have not all been repeated across multiple seeds.
+- Softmax scores are not guaranteed to be calibrated; high confidence can accompany an incorrect prediction.
+- Webcam observations are qualitative, without a large labeled real-world evaluation set.
 
 ## Author
 
-Soulaimane ED-DAHMANI — Université de Strasbourg, Project 1.
+**Soulaimane ED-DAHMANI**  
+Université de Strasbourg · Project 1
